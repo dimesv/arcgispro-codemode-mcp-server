@@ -1,0 +1,18 @@
+# Node / Cloudflare Wrangler
+node_modules/
+.wrangler/
+.dev.vars
+worker-configuration.d.ts
+
+# Python / ArcGIS Pro
+__pycache__/
+*.py[cod]
+*.pyt.xml
+*.tbx
+.venv/
+venv/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/

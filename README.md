@@ -42,7 +42,7 @@ Instead of executing raw LLM-generated Python directly on your machine or making
 ## Repository Structure
 
 ```text
-ArcGISPro MCP - Code Mode/
+arcgispro-codemode-mcp-server/
 ├── Pro/
 │   ├── ArcGISPro_MCP.pyt          # ArcGIS Pro Python Toolbox (Start / Stop Listener)
 │   └── arcgispro_mcp.py           # Safe TCP listener & allowlisted ArcPy handlers
@@ -58,7 +58,7 @@ ArcGISPro MCP - Code Mode/
 ```
 
 ## Requirements
-- ArcGIS Pro 3.x (tested on 3.8 Patch 1 (3.8.1)). No need to clone the environment or install any libraries.
+- ArcGIS Pro 3.x (tested on 3.8 Patch 1 - 3.8.1). No need to clone the Pro environment or install third party libraries.
 - Claude Desktop
 - Node 24 (tested on 24.22.3)
 
@@ -66,7 +66,7 @@ ArcGISPro MCP - Code Mode/
 ### 1. Clone the repository
 
 ```bash
-git clone https://eaglegis.visualstudio.com/DefaultCollection/Eagle%20AI%20-%20Internal/_git/Eagle%20-%20ArcGISPro%20MCP
+git clone https://github.com/dimesv/arcgispro-codemode-mcp-server.git
 ```
 
 ### 2. Install Code Mode packages
@@ -95,7 +95,7 @@ Open Claude Desktop → Developer → Open App Config File.
     "arcgis-pro-codemode": {
       "command": "node",
       "args": [
-        "C:\\path\\to\\ArcGISPro MCP - Code Mode\\CodeMode\\start-claude-bridge.mjs"
+        "C:\\path\\to\\arcgispro-codemode-mcp-server\\CodeMode\\start-claude-bridge.mjs"
       ],
       "env": {
         "IPC_HOST": "127.0.0.1",
@@ -114,7 +114,7 @@ This is placed at the same level as "preferences". Example:
     "arcgis-pro-codemode": {
       "command": "node",
       "args": [
-        "C:\\path\\to\\ArcGISPro MCP - Code Mode\\CodeMode\\start-claude-bridge.mjs"
+        "C:\\path\\to\\arcgispro-codemode-mcp-server\\CodeMode\\start-claude-bridge.mjs"
       ],
       "env": {
         "IPC_HOST": "127.0.0.1",
