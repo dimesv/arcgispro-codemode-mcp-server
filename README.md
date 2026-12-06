@@ -2,7 +2,8 @@
 This project creates an MCP Server using Code Mode for ArcGIS Pro. 
 Wrangler is Cloudflare’s official command-line tool (CLI) and local runtime emulator (workerd) for building, testing, and running Cloudflare Workers.
 
-Code Mode: The better way to use MCP
+Code Mode
+- The better way to use MCP:
 https://blog.cloudflare.com/code-mode/
 
 A local Model Context Protocol (MCP) bridge that connects **Claude Desktop** to a live **ArcGIS Pro** session using **Cloudflare Code Mode** (`@cloudflare/codemode`) and an allowlisted **ArcPy** listener.
