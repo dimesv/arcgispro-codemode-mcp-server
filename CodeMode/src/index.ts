@@ -5,8 +5,11 @@ import { DynamicWorkerExecutor } from "@cloudflare/codemode";
 import { createLegacyMcpHandler } from "agents/mcp";
 import { z } from "zod";
 
+const ARCGIS_HOST = "127.0.0.1";
+const ARCGIS_PORT = 5555;
+
 async function callArcGISPro(command: string, payload: Record<string, unknown> = {}) {
-  const socket = connect({ hostname: "127.0.0.1", port: 5555 });
+  const socket = connect({ hostname: ARCGIS_HOST, port: ARCGIS_PORT });
   const writer = socket.writable.getWriter();
   const reader = socket.readable.getReader();
 
@@ -29,7 +32,7 @@ async function callArcGISPro(command: string, payload: Record<string, unknown> =
   } catch (err) {
     return {
       status: "error",
-      message: `Cannot reach ArcGIS Pro on 127.0.0.1:5555 (${String(err)}). Run 'Start MCP Listener' in ArcGIS Pro.`,
+      message: `Cannot reach ArcGIS Pro on ${ARCGIS_HOST}:${ARCGIS_PORT} (${String(err)}). Run 'Start MCP Listener' in ArcGIS Pro.`,
     };
   } finally {
     writer.releaseLock();
@@ -38,29 +41,37 @@ async function callArcGISPro(command: string, payload: Record<string, unknown> =
   }
 }
 
+const arcpyHandler =
+  (command: string) =>
+  async (args: unknown = {}) => ({
+    content: [
+      {
+        type: "text" as const,
+        text: JSON.stringify(await callArcGISPro(command, (args as Record<string, unknown>) ?? {})),
+      },
+    ],
+  });
+
 function buildArcGISProMCPServer(): McpServer {
-  const upstream = new McpServer({ name: "ArcGIS Pro", version: "1.0.0" });
+  const upstream = new McpServer({ name: "ArcGIS Pro", version: "1.2.0" });
 
   upstream.registerTool(
     "ping",
     { description: "Verify connection to ArcGIS Pro" },
-    async () => ({
-      content: [{ type: "text", text: JSON.stringify(await callArcGISPro("ping")) }],
-    })
+    arcpyHandler("ping")
   );
 
   upstream.registerTool(
     "get_project_snapshot",
     { description: "Get activeMap, maps, layers, and layouts in one call" },
-    async () => ({
-      content: [{ type: "text", text: JSON.stringify(await callArcGISPro("get_project_snapshot")) }],
-    })
+    arcpyHandler("get_project_snapshot")
   );
 
   upstream.registerTool(
     "manage_map",
     {
-      description: "Perform safe arcpy.mp map/layer/layout actions",
+      description:
+        "Perform arcpy.mp map, layer, layout, camera zoom, and web layer publishing actions",
       inputSchema: {
         action: z.enum([
           "set_basemap",
@@ -71,15 +82,20 @@ function buildArcGISProMCPServer(): McpServer {
           "repair_data_source",
           "export_layout",
           "save_project",
+          "zoom_to",
+          "publish_layer",
         ]),
-        map_name: z.string().optional(),
-        layer_name: z.string().optional(),
-        value: z.any().optional(),
+        map_name: z.string().optional().describe("Target map name (defaults to active map)"),
+        layer_name: z.string().optional().describe("Target layer name"),
+        value: z
+          .any()
+          .optional()
+          .describe(
+            "Action value: basemap name, dataset path, boolean, {old, new}, {layout_name, output_path, format}, {xmin, ymin, xmax, ymax} for zoom_to, or {service_name, summary, tags, folder_name, overwrite, share_org, share_public} for publish_layer"
+          ),
       },
     },
-    async (args) => ({
-      content: [{ type: "text", text: JSON.stringify(await callArcGISPro("manage_map", args)) }],
-    })
+    arcpyHandler("manage_map")
   );
 
     upstream.registerTool(
@@ -94,9 +110,7 @@ function buildArcGISProMCPServer(): McpServer {
         map_name: z.string().optional(),
       },
     },
-    async (args) => ({
-      content: [{ type: "text", text: JSON.stringify(await callArcGISPro("query_features", args)) }],
-    })
+    arcpyHandler("query_features")
   );
 
   upstream.registerTool(
@@ -108,9 +122,7 @@ function buildArcGISProMCPServer(): McpServer {
         map_name: z.string().optional(),
       },
     },
-    async (args) => ({
-      content: [{ type: "text", text: JSON.stringify(await callArcGISPro("describe_data", args)) }],
-    })
+    arcpyHandler("describe_data")
   );
 
   upstream.registerTool(
@@ -122,9 +134,36 @@ function buildArcGISProMCPServer(): McpServer {
         params: z.array(z.any()),
       },
     },
-    async (args) => ({
-      content: [{ type: "text", text: JSON.stringify(await callArcGISPro("run_gp_tool", args)) }],
-    })
+    arcpyHandler("run_gp_tool")
+  );
+
+  upstream.registerTool(
+    "execute_arcpy",
+    {
+      description:
+        "Execute Python code directly inside the live ArcGIS Pro session (note: for publishing web layers/maps, always use `manage_map` with `action: 'publish_layer'` instead of `execute_arcpy`). Pre-bound variables: `arcpy`, `proj` (ArcGISProject('CURRENT')), `active_map`, `active_view` (e.g. `active_view.camera.setExtent(active_view.getLayerExtent(lyr))` or `active_view.zoomToAllLayers()`), and `result` (assign any JSON-serializable value to `result` to return it).",
+      inputSchema: {
+        code: z
+          .string()
+          .describe("Python snippet using arcpy, proj, active_map, or active_view. Assign output to `result`."),
+      },
+    },
+    arcpyHandler("execute_arcpy")
+  );
+
+  upstream.registerTool(
+    "inspect_arcpy",
+    {
+      description:
+        "Inspect available methods, properties, and docstrings on any `arcpy` or `proj` object (e.g. 'proj.activeView.camera', 'arcpy.mp.Layer', 'arcpy.management')",
+      inputSchema: {
+        target: z
+          .string()
+          .default("proj.activeView")
+          .describe("Dotted path starting with 'arcpy' or 'proj'"),
+      },
+    },
+    arcpyHandler("inspect_arcpy")
   );
 
   return upstream;

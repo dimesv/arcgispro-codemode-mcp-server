@@ -14,14 +14,14 @@ if TOOLBOX_DIR not in sys.path:
 
 import arcgispro_mcp
 
-class Toolbox(object):
+
+class Toolbox:
     def __init__(self):
         self.label = "ArcGIS Pro MCP Listener"
         self.alias = "arcgispromcp"
         self.tools = [StartMCPListener, StopMCPListener]
 
-
-class StartMCPListener(object):
+class StartMCPListener:
     def __init__(self):
         self.label = "Start MCP Listener"
         self.description = "Starts the background TCP listener attached to the CURRENT project."
@@ -52,7 +52,7 @@ class StartMCPListener(object):
         host = parameters[0].valueAsText or DEFAULT_HOST
         port = int(parameters[1].value or DEFAULT_PORT)
 
-        if not (arcgispro_mcp._SERVER_THREAD and arcgispro_mcp._SERVER_THREAD.is_alive()):
+        if not arcgispro_mcp.is_server_running():
             importlib.reload(arcgispro_mcp)
 
         live_proj = arcpy.mp.ArcGISProject("CURRENT")
@@ -60,7 +60,7 @@ class StartMCPListener(object):
         (arcpy.AddMessage if started else arcpy.AddWarning)(msg)
 
 
-class StopMCPListener(object):
+class StopMCPListener:
     def __init__(self):
         self.label = "Stop MCP Listener"
         self.description = "Stops the running FastMCP background listener."
